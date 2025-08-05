@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Express PostgreSQL CRUD API</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .container { max-width: 500px; margin-top: 100px; }
+    .form-container { margin-bottom: 30px; }
+    .auth-links { text-align: center; margin-top: 20px; }
+    .superadmin-section { margin-top: 50px; padding-top: 30px; border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card p-4 shadow-sm">
+      <h1 class="text-center mb-4">Register</h1>
+      
+      <div id="alert-container"></div>
+      
+      <!-- Regular User Registration Form -->
+      <form id="register-form">
+        <div class="mb-3">
+          <label for="name" class="form-label">Name</label>
+          <input type="text" class="form-control" id="name" required>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="email" required>
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" class="form-control" id="password" required>
+        </div>
+        <div class="mb-3">
+          <label for="confirm-password" class="form-label">Confirm Password</label>
+          <input type="password" class="form-control" id="confirm-password" required>
+        </div>
+        <div class="mb-3">
+          <label for="age" class="form-label">Age (optional)</label>
+          <input type="number" class="form-control" id="age">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Register</button>
+      </form>
+      
+      <div class="auth-links">
+        <p>Already have an account? <a href="login.html">Login</a></p>
+        <p><a href="index.html">Back to Home</a></p>
+      </div>
+    </div>
+    
+    <!-- Superadmin Registration Section -->
+    <div class="superadmin-section" id="superadmin-section">
+      <div class="card p-4 shadow-sm">
+        <h2 class="text-center mb-4">Initial Superadmin Setup</h2>
+        <div class="alert alert-warning">
+          <strong>Warning:</strong> This form is for initial system setup only. It should be disabled in production.
+        </div>
+        
+        <form id="superadmin-form">
+          <div class="mb-3">
+            <label for="superadmin-name" class="form-label">Name</label>
+            <input type="text" class="form-control" id="superadmin-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="superadmin-email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="superadmin-email" required>
+          </div>
+          <div class="mb-3">
+            <label for="superadmin-password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="superadmin-password" required>
+          </div>
+          <div class="mb-3">
+            <label for="superadmin-confirm-password" class="form-label">Confirm Password</label>
+            <input type="password" class="form-control" id="superadmin-confirm-password" required>
+          </div>
+          <div class="mb-3">
+            <label for="superadmin-age" class="form-label">Age (optional)</label>
+            <input type="number" class="form-control" id="superadmin-age">
+          </div>
+          <button type="submit" class="btn btn-danger w-100">Create Superadmin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    // API URL
+    const API_URL = 'http://localhost:3000/api/auth';
+    
+    // DOM Elements - Regular Registration
+    const registerForm = document.getElementById('register-form');
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const ageInput = document.getElementById('age');
+    const alertContainer = document.getElementById('alert-container');
+    
+    // DOM Elements - Superadmin Registration
+    const superadminForm = document.getElementById('superadmin-form');
+    const superadminSection = document.getElementById('superadmin-section');
+    const superadminNameInput = document.getElementById('superadmin-name');
+    const superadminEmailInput = document.getElementById('superadmin-email');
+    const superadminPasswordInput = document.getElementById('superadmin-password');
+    const superadminConfirmPasswordInput = document.getElementById('superadmin-confirm-password');
+    const superadminAgeInput = document.getElementById('superadmin-age');
+    
+    // Show alert message
+    function showAlert(message, type = 'danger') {
+      alertContainer.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+      
+      // Auto dismiss after 5 seconds
+      setTimeout(() => {
+        const alert = document.querySelector('.alert');
+        if (alert) {
+          alert.classList.remove('show');
+          setTimeout(() => alertContainer.innerHTML = '', 150);
+        }
+      }, 5000);
+    }
+    
+    // Check if superadmin exists
+    async function checkSuperadminExists() {
+      try {
+        const response = await fetch(`${API_URL}/check-superadmin`);
+        const data = await response.json();
+        
+        if (data.success && data.superadminExists) {
+          // Hide superadmin section if a superadmin already exists
+          superadminSection.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error checking superadmin status:', error);
+        // If there's an error, still show the section (fail open for initial setup)
+      }
+    }
+    
+    // Register regular user
+    async function registerUser(event) {
+      event.preventDefault();
+      
+      // Validate passwords match
+      if (passwordInput.value !== confirmPasswordInput.value) {
+        showAlert('Passwords do not match');
+        return;
+      }
+      
+      const userData = {
+        name: nameInput.value,
+        email: emailInput.value,
+        password: passwordInput.value,
+        age: ageInput.value ? parseInt(ageInput.value) : null
+      };
+      
+      try {
+        const response = await fetch(`${API_URL}/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(userData),
+          credentials: 'include' // Important for cookies
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          showAlert('Registration successful! Redirecting to login...', 'success');
+          
+          // Redirect to login page after 1 second
+          setTimeout(() => {
+            window.location.href = 'login.html';
+          }, 1000);
+        } else {
+          showAlert(`Error: ${data.message}`);
+        }
+      } catch (error) {
+        console.error('Error registering user:', error);
+        showAlert('An error occurred while registering');
+      }
+    }
+    
+    // Register superadmin
+    async function registerSuperadmin(event) {
+      event.preventDefault();
+      
+      // Validate passwords match
+      if (superadminPasswordInput.value !== superadminConfirmPasswordInput.value) {
+        showAlert('Passwords do not match');
+        return;
+      }
+      
+      const userData = {
+        name: superadminNameInput.value,
+        email: superadminEmailInput.value,
+        password: superadminPasswordInput.value,
+        age: superadminAgeInput.value ? parseInt(superadminAgeInput.value) : null
+      };
+      
+      try {
+        const response = await fetch(`${API_URL}/register-superadmin`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(userData),
+          credentials: 'include' // Important for cookies
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          showAlert('Superadmin created successfully! Redirecting to login...', 'success');
+          
+          // Hide superadmin section after successful registration
+          superadminSection.style.display = 'none';
+          
+          // Redirect to login page after 1 second
+          setTimeout(() => {
+            window.location.href = 'login.html';
+          }, 1000);
+        } else {
+          showAlert(`Error: ${data.message}`);
+        }
+      } catch (error) {
+        console.error('Error registering superadmin:', error);
+        showAlert('An error occurred while registering superadmin');
+      }
+    }
+    
+    // Event listeners
+    registerForm.addEventListener('submit', registerUser);
+    superadminForm.addEventListener('submit', registerSuperadmin);
+    
+    // Check if superadmin exists on page load
+    document.addEventListener('DOMContentLoaded', checkSuperadminExists);
+  </script>
+</body>
+</html>

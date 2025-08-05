@@ -1,0 +1,23 @@
+{
+  "restartable": "rs",
+  "ignore": [
+    ".git",
+    "node_modules/**/node_modules",
+    "tests",
+    "coverage"
+  ],
+  "verbose": true,
+  "watch": [
+    "config/",
+    "controllers/",
+    "middlewares/",
+    "models/",
+    "routes/",
+    "utils/",
+    "server.mjs"
+  ],
+  "ext": "js,mjs,json",
+  "env": {
+    "NODE_ENV": "development"
+  }
+}
